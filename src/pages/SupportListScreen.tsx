@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
   IonButtons, IonBackButton, IonList, IonItem, IonLabel,
   IonBadge, IonFab, IonFabButton, IonIcon, IonModal,
-  IonButton, IonInput, IonTextarea, IonSpinner, useIonViewWillEnter
+  IonButton, IonInput, IonTextarea, IonSpinner
 } from '@ionic/react';
 import { addOutline, chatbubbleEllipsesOutline, closeOutline } from 'ionicons/icons';
-import { useNavigate } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Preferences } from '@capacitor/preferences';
 
@@ -28,11 +28,12 @@ const SupportListScreen: React.FC = () => {
   const [mensajeInicial, setMensajeInicial] = useState('');
   const [creating, setCreating] = useState(false);
 
-  const navigate = useNavigate();
+  const history = useHistory();
+  const location = useLocation();
 
-  useIonViewWillEnter(() => {
+  useEffect(() => {
     cargarReportes();
-  });
+  }, [location.key]);
 
   const cargarReportes = async () => {
     setLoading(true);
@@ -45,7 +46,7 @@ const SupportListScreen: React.FC = () => {
         const res = await axios.get(`${API_URL}/soporte/mis-reportes/${user.id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        setReportes(res.data);
+        setReportes(Array.isArray(res.data) ? res.data : []);
       }
     } catch (error) {
       console.error('Error al cargar reportes:', error);
@@ -78,8 +79,7 @@ const SupportListScreen: React.FC = () => {
         setMensajeInicial('');
         setShowModal(false);
 
-        // Redirigir directo al chat recién creado
-        navigate(`/soporte/chat/${res.data.reporte_id}`);
+        history.push(`/soporte/chat/${res.data.reporte_id}`);
       }
     } catch (error) {
       console.error('Error al crear reporte:', error);
@@ -102,40 +102,48 @@ const SupportListScreen: React.FC = () => {
   };
 
   return (
-    <IonPage>
+    <IonPage style={{ backgroundColor: '#f8fafc', color: '#1e293b' }}>
       <IonHeader className="ion-no-border">
-        <IonToolbar>
+        <IonToolbar style={{ '--background': '#ffffff', '--color': '#1e293b', borderBottom: '1px solid #e2e8f0' } as React.CSSProperties}>
           <IonButtons slot="start">
-            <IonBackButton defaultHref="/home" />
+            <IonBackButton defaultHref="/home" style={{ color: '#1e293b' }} />
           </IonButtons>
-          <IonTitle>Mis Reportes y Soporte</IonTitle>
+          <IonTitle style={{ fontWeight: 'bold', color: '#1e293b' }}>Mis Reportes y Soporte</IonTitle>
         </IonToolbar>
       </IonHeader>
 
-      <IonContent className="ion-padding">
+      <IonContent className="ion-padding" style={{ '--background': '#f8fafc', '--color': '#1e293b' } as React.CSSProperties}>
         {loading ? (
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: '40px' }}>
-            <IonSpinner name="dots" />
+            <IonSpinner name="dots" color="primary" />
           </div>
         ) : reportes.length === 0 ? (
-          <div style={{ textAlign: 'center', marginTop: '60px', color: '#666' }}>
-            <IonIcon icon={chatbubbleEllipsesOutline} style={{ fontSize: '48px', marginBottom: '12px' }} />
-            <h3>No tienes reportes activos</h3>
+          <div style={{ textAlign: 'center', marginTop: '60px', color: '#64748b' }}>
+            <IonIcon icon={chatbubbleEllipsesOutline} style={{ fontSize: '48px', marginBottom: '12px', color: '#2563eb' }} />
+            <h3 style={{ color: '#1e293b', fontWeight: 'bold' }}>No tienes reportes activos</h3>
             <p>Presiona el botón "+" para iniciar una consulta o reportar un problema.</p>
           </div>
         ) : (
-          <IonList lines="full">
+          <IonList lines="none" style={{ background: 'transparent', padding: 0 }}>
             {reportes.map((rep) => (
               <IonItem
                 key={rep.id}
                 button
                 detail
-                onClick={() => navigate(`/soporte/chat/${rep.id}`)}
+                onClick={() => history.push(`/soporte/chat/${rep.id}`)}
+                style={{
+                  '--background': '#ffffff',
+                  '--color': '#1e293b',
+                  '--detail-icon-color': '#64748b',
+                  borderRadius: '12px',
+                  marginBottom: '10px',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)'
+                } as React.CSSProperties}
               >
                 <IonLabel>
-                  <p style={{ fontSize: '12px', color: '#888' }}>Ticket #{rep.id}</p>
-                  <h2 style={{ fontWeight: 'bold' }}>{rep.asunto}</h2>
-                  <p style={{ fontSize: '12px' }}>
+                  <p style={{ fontSize: '12px', color: '#64748b' }}>Ticket #{rep.id}</p>
+                  <h2 style={{ fontWeight: 'bold', color: '#1e293b' }}>{rep.asunto}</h2>
+                  <p style={{ fontSize: '12px', color: '#64748b' }}>
                     Actualizado: {new Date(rep.fecha_actualizacion).toLocaleDateString('es-MX', {
                       day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
                     })}
@@ -151,48 +159,80 @@ const SupportListScreen: React.FC = () => {
 
         {/* Botón flotante para crear nuevo reporte */}
         <IonFab vertical="bottom" horizontal="end" slot="fixed">
-          <IonFabButton onClick={() => setShowModal(true)}>
+          <IonFabButton
+            onClick={() => setShowModal(true)}
+            style={{ '--background': '#2563eb', '--color': '#ffffff' } as React.CSSProperties}
+          >
             <IonIcon icon={addOutline} />
           </IonFabButton>
         </IonFab>
 
         {/* Modal para Nuevo Reporte */}
-        <IonModal isOpen={showModal} onDidDismiss={() => setShowModal(false)}>
-          <IonHeader>
-            <IonToolbar>
-              <IonTitle>Nuevo Reporte</IonTitle>
+        <IonModal
+          isOpen={showModal}
+          onDidDismiss={() => setShowModal(false)}
+          style={{ '--background': '#ffffff', '--color': '#1e293b' } as React.CSSProperties}
+        >
+          <IonHeader className="ion-no-border">
+            <IonToolbar style={{ '--background': '#ffffff', '--color': '#1e293b', borderBottom: '1px solid #e2e8f0' } as React.CSSProperties}>
+              <IonTitle style={{ fontWeight: 'bold', color: '#1e293b' }}>Nuevo Reporte</IonTitle>
               <IonButtons slot="end">
-                <IonButton onClick={() => setShowModal(false)}>
+                <IonButton onClick={() => setShowModal(false)} style={{ '--color': '#1e293b' } as React.CSSProperties}>
                   <IonIcon icon={closeOutline} />
                 </IonButton>
               </IonButtons>
             </IonToolbar>
           </IonHeader>
-          <IonContent className="ion-padding">
-            <IonItem>
+          <IonContent className="ion-padding" style={{ '--background': '#ffffff', '--color': '#1e293b' } as React.CSSProperties}>
+            <IonItem
+              lines="none"
+              style={{
+                '--background': '#f1f5f9',
+                '--color': '#1e293b',
+                borderRadius: '10px',
+                padding: '4px 8px'
+              } as React.CSSProperties}
+            >
               <IonInput
-                label="Asunto o título del problema"
+                label="Asunto del reporte"
                 labelPlacement="stacked"
-                placeholder="Ej. Error al cargar noticias de deportes"
+                placeholder="Ej. Error al publicar una noticia"
                 value={asunto}
-                onIonInput={(e) => setAsunto(e.detail.value!)}
+                style={{ '--color': '#1e293b', '--placeholder-color': '#94a3b8' } as React.CSSProperties}
+                onIonInput={(e) => setAsunto(e.detail.value ?? '')}
               />
             </IonItem>
 
-            <IonItem style={{ marginTop: '16px' }}>
+            <IonItem
+              lines="none"
+              style={{
+                marginTop: '16px',
+                '--background': '#f1f5f9',
+                '--color': '#1e293b',
+                borderRadius: '10px',
+                padding: '4px 8px'
+              } as React.CSSProperties}
+            >
               <IonTextarea
                 label="Describe tu queja o problema"
                 labelPlacement="stacked"
                 rows={5}
                 placeholder="Detalla qué sucedió para que un administrador pueda ayudarte..."
                 value={mensajeInicial}
-                onIonInput={(e) => setMensajeInicial(e.detail.value!)}
+                style={{ '--color': '#1e293b', '--placeholder-color': '#94a3b8' } as React.CSSProperties}
+                onIonInput={(e) => setMensajeInicial(e.detail.value ?? '')}
               />
             </IonItem>
 
             <IonButton
               expand="block"
-              style={{ marginTop: '24px' }}
+              style={{
+                marginTop: '24px',
+                '--background': '#2563eb',
+                '--color': '#ffffff',
+                '--border-radius': '10px',
+                fontWeight: 'bold'
+              } as React.CSSProperties}
               onClick={crearNuevoReporte}
               disabled={!asunto.trim() || !mensajeInicial.trim() || creating}
             >

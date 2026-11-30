@@ -34,7 +34,7 @@ describe('FASE 2: Pruebas Unitarias - Lógica de Negocio DorigaNews', () => {
   it('3. [Fuera de rango] Debe rechazar un título menor a 5 caracteres', () => {
     const resultado = validarNoticia({
       titulo: 'Hola',
-      categoria: 'Deportes',
+      categoria: 'Tecnología',
       contenido: 'Texto válido de contenido.',
     });
     expect(resultado.valido).toBe(false);

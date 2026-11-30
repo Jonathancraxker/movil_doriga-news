@@ -8,9 +8,9 @@ import {
   IonItem,
   IonText,
   IonSpinner,
-  useIonRouter,
 } from '@ionic/react';
 import { fingerPrint } from 'ionicons/icons';
+import { useHistory } from 'react-router-dom';
 import axios from 'axios';
 import { Preferences } from '@capacitor/preferences';
 import {
@@ -22,24 +22,31 @@ import './LoginScreen.css';
 const API_URL = 'https://api-doriga.onrender.com/api';
 
 const LoginScreen: React.FC = () => {
-  const router = useIonRouter();
+  const history = useHistory();
   const [email, setEmail] = useState('');
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [biometricAvailable, setBiometricAvailable] = useState(false);
 
+  const goHome = () => {
+    history.replace('/home');
+  };
+
   useEffect(() => {
     const init = async () => {
+      // Si ya existe sesión activa, redirigir directo al Home
+      const { value: existingToken } = await Preferences.get({ key: 'token' });
+      if (existingToken) {
+        goHome();
+        return;
+      }
+
       const available = await checkBiometricAvailability();
       setBiometricAvailable(available);
     };
     init();
   }, []);
-
-  const goHome = () => {
-    router.push('/home', 'root', 'replace');
-  };
 
   // Login clásico: correo + PIN
   const handleLogin = async () => {
@@ -52,7 +59,6 @@ const LoginScreen: React.FC = () => {
 
     setLoading(true);
     try {
-      // Apuntamos a la ruta exacta de tu backend
       const response = await axios.post(`${API_URL}/usuarios/login`, {
         email: email.trim(),
         pin: pin,
@@ -64,16 +70,15 @@ const LoginScreen: React.FC = () => {
         throw new Error('Respuesta sin token');
       }
 
-      // Guardamos en Capacitor Preferences (equivalente a localStorage en móvil)
       await Preferences.set({ key: 'token', value: token });
-      
+
       if (user) {
         await Preferences.set({ key: 'user', value: JSON.stringify(user) });
       }
 
       goHome();
     } catch (err: any) {
-      // Replicamos tu lógica de errores de la web
+      console.error('Detalle real del error en login:', err);
       const backendData = err.response?.data;
       let errorMessage = 'Error al conectar con el servidor';
 
@@ -81,6 +86,8 @@ const LoginScreen: React.FC = () => {
         errorMessage = backendData[0];
       } else if (backendData?.message) {
         errorMessage = backendData.message;
+      } else if (!err.response && !err.request) {
+        errorMessage = `Error interno: ${err.message || 'fallo inesperado'}`;
       }
 
       setError(errorMessage);
@@ -103,7 +110,6 @@ const LoginScreen: React.FC = () => {
       return;
     }
 
-    // Buscamos el token con Preferences
     const { value: token } = await Preferences.get({ key: 'token' });
     if (!token) {
       setError(

@@ -1,11 +1,11 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
   IonButtons, IonBackButton, IonFooter, IonItem, IonInput,
-  IonButton, IonIcon, IonSpinner, IonBadge, useIonViewWillEnter
+  IonButton, IonIcon, IonSpinner, IonBadge
 } from '@ionic/react';
 import { sendOutline, refreshOutline, checkmarkCircleOutline } from 'ionicons/icons';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Preferences } from '@capacitor/preferences';
 import './SupportChatScreen.css';
@@ -27,7 +27,8 @@ interface ReporteInfo {
 }
 
 const SupportChatScreen: React.FC = () => {
-  const { id } = useParams<{ id: string }>(); // ID del ticket seleccionado
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const [reporteInfo, setReporteInfo] = useState<ReporteInfo | null>(null);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [nuevoMensaje, setNuevoMensaje] = useState('');
@@ -36,9 +37,9 @@ const SupportChatScreen: React.FC = () => {
 
   const contentRef = useRef<HTMLIonContentElement | null>(null);
 
-  useIonViewWillEnter(() => {
+  useEffect(() => {
     cargarConversacion();
-  });
+  }, [id, location.key]);
 
   const cargarConversacion = async () => {
     setLoading(true);
@@ -49,7 +50,7 @@ const SupportChatScreen: React.FC = () => {
           headers: { Authorization: `Bearer ${token}` }
         });
         setReporteInfo(response.data.reporte);
-        setMensajes(response.data.mensajes);
+        setMensajes(Array.isArray(response.data.mensajes) ? response.data.mensajes : []);
         scrollToBottom();
       }
     } catch (error) {
